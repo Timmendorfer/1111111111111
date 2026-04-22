@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammar Tutor Bot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --primary: #3b82f6;
+            --success: #22c55e;
+            --error: #ef4444;
+            --text: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--success);
+            font-size: 0.9rem;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--success);
+            border-radius: 50%;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 24px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .topics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .topic-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .topic-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.2);
+        }
+        .topic-card h3 { color: var(--primary); margin-bottom: 8px; font-size: 1.1rem; }
+        .topic-card p { color: var(--text-secondary); font-size: 0.85rem; }
+        .exercise-section { display: none; }
+        .exercise-section.active { display: block; }
+        .exercise-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            gap: 12px;
+        }
+        .exercise-header h2 { color: var(--primary); font-size: 1.5rem; }
+        .btn-back {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text-secondary);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-back:hover { border-color: var(--primary); color: var(--primary); }
+        .exercise-text {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary);
+        }
+        .exercise-text p { margin-bottom: 12px; }
+        .exercise-text .hint {
+            color: #f59e0b;
+            font-size: 0.9rem;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .answer-input { display: flex; gap: 12px; margin-bottom: 16px; }
+        .answer-input input {
+            flex: 1;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            color: var(--text);
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1.1rem;
+        }
+        .answer-input input:focus { outline: none; border-color: var(--primary); }
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .feedback {
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 16px;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        .feedback.show { display: block; }
+        .feedback.success { background: rgba(34, 197, 94, 0.1); border: 2px solid var(--success); color: var(--success); }
+        .feedback.error { background: rgba(239, 68, 68, 0.1); border: 2px solid var(--error); color: var(--error); }
+        .feedback h4 { margin-bottom: 8px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .answers-toggle {
+            background: var(--bg);
+            border: 2px solid var(--border);
+            color: var(--text-secondary);
+            padding: 14px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            width: 100%;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            margin-top: 16px;
+        }
+        .answers-toggle:hover { border-color: var(--primary); color: var(--primary); }
+        .answers-content {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            padding: 16px;
+            border-radius: 0 0 12px 12px;
+            border: 1px solid var(--border);
+            border-top: none;
+            display: none;
+        }
+        .answers-content.show { display: block; }
+        .answers-content.blur { filter: blur(8px); pointer-events: none; user-select: none; }
+        .answers-content .answer { color: var(--success); padding: 12px 0; border-bottom: 1px solid var(--border); font-weight: 500; }
+        .chat-panel { display: flex; flex-direction: column; height: calc(100vh - 150px); min-height: 500px; }
+        .chat-header { padding: 16px; border-bottom: 1px solid var(--border); font-weight: 600; color: var(--primary); }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .message { max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 0.95rem; animation: fadeIn 0.3s; line-height: 1.5; }
+        .message.user { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+        .message.ai { align-self: flex-start; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+        .typing { display: none; color: var(--text-secondary); font-size: 0.85rem; padding: 8px 16px; align-self: flex-start; }
+        .typing.show { display: flex; align-items: center; gap: 8px; }
+        .typing-dots { display: flex; gap: 4px; }
+        .typing-dots span { width: 6px; height: 6px; background: var(--text-secondary); border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+        .typing-dots span:nth-child(1) { animation-delay: 0s; }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+        .chat-input { display: flex; gap: 12px; padding: 16px; border-top: 1px solid var(--border); }
+        .chat-input input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 12px 16px; border-radius: 10px; font-family: inherit; }
+        .chat-input input:focus { outline: none; border-color: var(--primary); }
+        .loading { display: flex; justify-content: center; align-items: center; padding: 40px; color: var(--text-secondary); }
+        .spinner { width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin-right: 12px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .hidden { display: none !important; }
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            header { flex-direction: column; align-items: flex-start; }
+            .topics-grid { grid-template-columns: 1fr; }
+            .answer-input { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Grammar Tutor Bot</h1>
+            <div class="status-bar">
+                <div class="status-dot"></div>
+                <span>Connected to OpenRouter</span>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <div class="left-panel">
+                <div class="card" id="topicsSection">
+                    <div class="section-title">Select a Topic</div>
+                    <div class="topics-grid">
+                        <div class="topic-card" data-topic="Present Simple">
+                            <h3>Present Simple</h3>
+                            <p>Habits, facts, and regular actions</p>
+                        </div>
+                        <div class="topic-card" data-topic="Present Continuous">
+                            <h3>Present Continuous</h3>
+                            <p>Actions happening now and plans</p>
+                        </div>
+                        <div class="topic-card" data-topic="Past Simple">
+                            <h3>Past Simple</h3>
+                            <p>Completed actions in the past</p>
+                        </div>
+                        <div class="topic-card" data-topic="Past Continuous">
+                            <h3>Past Continuous</h3>
+                            <p>Actions in progress in the past</p>
+                        </div>
+                        <div class="topic-card" data-topic="Future Tenses">
+                            <h3>Future Tenses</h3>
+                            <p>Will, going to, present continuous</p>
+                        </div>
+                        <div class="topic-card" data-topic="Conditionals">
+                            <h3>Conditionals</h3>
+                            <p>Zero, first, second, third conditionals</p>
+                        </div>
+                        <div class="topic-card" data-topic="Passive Voice">
+                            <h3>Passive Voice</h3>
+                            <p>Forming and using passive sentences</p>
+                        </div>
+                        <div class="topic-card" data-topic="Modal Verbs">
+                            <h3>Modal Verbs</h3>
+                            <p>Can, could, may, might, must, should</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card exercise-section" id="exerciseSection">
+                    <div class="exercise-header">
+                        <h2 id="exerciseTopic">Topic</h2>
+                        <button class="btn-back" id="backBtn">Back to Topics</button>
+                    </div>
+                    <div id="exerciseContent">
+                        <div class="loading" id="exerciseLoading">
+                            <div class="spinner"></div>
+                            Generating exercise...
+                        </div>
+                        <div id="exerciseDisplay" class="hidden">
+                            <div class="exercise-text">
+                                <p id="instruction"></p>
+                                <p id="question"></p>
+                                <p class="hint" id="hint"></p>
+                            </div>
+                            <div class="answer-input">
+                                <input type="text" id="answerInput" placeholder="Type your answer...">
+                                <button class="btn" id="submitBtn">Submit</button>
+                            </div>
+                            <div class="feedback" id="feedback"></div>
+                            <div class="answers-panel">
+                                <button class="answers-toggle" id="answersToggle">
+                                    <span><span>Show Correct Answer</span></span>
+                                    <span id="toggleIcon">+</span>
+                                </button>
+                                <div class="answers-content blur" id="answersContent">
+                                    <div id="correctAnswers"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card chat-panel">
+                <div class="chat-header">Ask AI</div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message ai">Hello! I'm your grammar tutor. Select a topic to start practicing!</div>
+                </div>
+                <div class="typing" id="typing">
+                    <div class="typing-dots"><span></span><span></span><span></span></div>
+                    AI is typing...
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="Type your question...">
+                    <button class="btn" id="sendChatBtn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            currentTopic: '',
+            currentExercise: null
+        };
+
+        const elements = {
+            topicsSection: document.getElementById('topicsSection'),
+            exerciseSection: document.getElementById('exerciseSection'),
+            exerciseLoading: document.getElementById('exerciseLoading'),
+            exerciseDisplay: document.getElementById('exerciseDisplay'),
+            exerciseTopic: document.getElementById('exerciseTopic'),
+            instruction: document.getElementById('instruction'),
+            question: document.getElementById('question'),
+            hint: document.getElementById('hint'),
+            answerInput: document.getElementById('answerInput'),
+            submitBtn: document.getElementById('submitBtn'),
+            feedback: document.getElementById('feedback'),
+            backBtn: document.getElementById('backBtn'),
+            answersToggle: document.getElementById('answersToggle'),
+            toggleIcon: document.getElementById('toggleIcon'),
+            answersContent: document.getElementById('answersContent'),
+            correctAnswers: document.getElementById('correctAnswers'),
+            chatMessages: document.getElementById('chatMessages'),
+            chatInput: document.getElementById('chatInput'),
+            sendChatBtn: document.getElementById('sendChatBtn'),
+            typing: document.getElementById('typing')
+        };
+
+        const topicCards = document.querySelectorAll('.topic-card');
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = 'message ' + sender;
+            div.textContent = text;
+            elements.chatMessages.appendChild(div);
+            elements.chatMessages.scrollTop = elements.chatMessages.scrollHeight;
+        }
+
+        topicCards.forEach(card => {
+            card.addEventListener('click', () => generateExercise(card.dataset.topic));
+        });
+
+        elements.backBtn.addEventListener('click', () => {
+            elements.exerciseSection.classList.remove('active');
+            elements.topicsSection.classList.remove('hidden');
+            elements.feedback.classList.remove('show');
+            elements.answersContent.classList.remove('show');
+            elements.answersContent.classList.add('blur');
+            elements.toggleIcon.textContent = '+';
+            elements.answersToggle.querySelector('span span').textContent = 'Show Correct Answer';
+        });
+
+        elements.answersToggle.addEventListener('click', () => {
+            const isVisible = elements.answersContent.classList.toggle('show');
+            elements.answersContent.classList.toggle('blur', !isVisible);
+            elements.toggleIcon.textContent = isVisible ? '−' : '+';
+            elements.answersToggle.querySelector('span span').textContent = isVisible ? 'Hide Correct Answer' : 'Show Correct Answer';
+        });
+
+        async function callAI(prompt) {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt: prompt })
+            });
+            
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'API error');
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        async function generateExercise(topic) {
+            state.currentTopic = topic;
+            elements.topicsSection.classList.add('hidden');
+            elements.exerciseSection.classList.add('active');
+            elements.exerciseLoading.classList.remove('hidden');
+            elements.exerciseDisplay.classList.add('hidden');
+            elements.feedback.classList.remove('show');
+            elements.answerInput.value = '';
+            elements.exerciseTopic.textContent = topic;
+
+            const prompt = 'Create ONE grammar exercise about ' + topic + '. Return ONLY valid JSON like this: {"instruction":"...","question":"... ___ (...)","hint":"...","correctAnswers":["..."],"explanation":"..."}';
+
+            try {
+                const text = await callAI(prompt);
+                const match = text.match(/\{[\s\S]*\}/);
+                if (!match) throw new Error('No JSON in response');
+                
+                const parsed = JSON.parse(match[0]);
+                state.currentExercise = parsed;
+                displayExercise(parsed);
+            } catch (e) {
+                addMessage('Error generating exercise: ' + e.message, 'ai');
+                elements.exerciseLoading.innerHTML = '<p style="color: var(--error);">Failed to generate. Please try again.</p>';
+            }
+        }
+
+        function displayExercise(exercise) {
+            elements.instruction.textContent = exercise.instruction || 'Complete the sentence';
+            elements.question.textContent = exercise.question || exercise.instruction;
+            elements.hint.textContent = 'Hint: ' + (exercise.hint || 'Check the grammar rule');
+            elements.correctAnswers.innerHTML = (exercise.correctAnswers || ['answer']).map(a => '<div class="answer">' + a + '</div>').join('');
+            elements.exerciseLoading.classList.add('hidden');
+            elements.exerciseDisplay.classList.remove('hidden');
+            elements.answerInput.focus();
+        }
+
+        elements.submitBtn.addEventListener('click', checkAnswer);
+        elements.answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        function checkAnswer() {
+            const userAnswer = elements.answerInput.value.trim();
+            if (!userAnswer) return;
+
+            const normalizedUser = userAnswer.toLowerCase().replace(/\s+/g, ' ');
+            const correctAnswers = state.currentExercise.correctAnswers.map(a => a.toLowerCase());
+            const isCorrect = correctAnswers.some(a => normalizedUser === a.replace(/\s+/g, ' '));
+
+            if (isCorrect) {
+                showFeedback(true, state.currentExercise.explanation);
+            } else {
+                showFeedback(false, 'Try again! ' + state.currentExercise.hint);
+            }
+        }
+
+        function showFeedback(isCorrect, message) {
+            elements.feedback.className = 'feedback show ' + (isCorrect ? 'success' : 'error');
+            elements.feedback.innerHTML = '<h4>' + (isCorrect ? 'Correct!' : 'Not quite right') + '</h4><p>' + message + '</p>';
+            if (isCorrect) {
+                setTimeout(() => elements.backBtn.click(), 2500);
+            } else {
+                elements.answerInput.value = '';
+                elements.answerInput.focus();
+            }
+        }
+
+        elements.sendChatBtn.addEventListener('click', sendChatMessage);
+        elements.chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChatMessage();
+        });
+
+        async function sendChatMessage() {
+            const message = elements.chatInput.value.trim();
+            if (!message) return;
+
+            addMessage(message, 'user');
+            elements.chatInput.value = '';
+            elements.typing.classList.add('show');
+
+            const context = state.currentExercise ? 'Topic: ' + state.currentTopic + '. ' : '';
+            const prompt = context + 'Help with grammar: ' + message;
+
+            try {
+                const response = await callAI(prompt);
+                addMessage(response, 'ai');
+            } catch (e) {
+                addMessage('Error: ' + e.message, 'ai');
+            } finally {
+                elements.typing.classList.remove('show');
+            }
+        }
+    </script>
+</body>
+</html>
